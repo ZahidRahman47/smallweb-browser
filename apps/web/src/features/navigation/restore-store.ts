@@ -1,3 +1,5 @@
+import type { NavigationIntent } from './transition';
+
 /**
  * What each session entry looked like when it was left (FR-5).
  *
@@ -11,6 +13,8 @@ export interface EntrySnapshot {
   revisionId?: string;
   /** Vertical scroll position inside the page. */
   scrollY?: number;
+  /** What created this entry (typed, link…), recorded with its first visit. */
+  intent?: NavigationIntent;
 }
 
 /** The parts of Web Storage this store needs; easy to fake in tests. */
