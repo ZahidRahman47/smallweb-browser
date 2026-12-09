@@ -30,6 +30,14 @@ export default tseslint.config(
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },
+  {
+    // NestJS reads constructor parameter types at runtime (decorator metadata) to inject
+    // dependencies, so those imports must stay value imports, never `import type`.
+    files: ['apps/api/**/*.ts'],
+    languageOptions: {
+      parserOptions: { emitDecoratorMetadata: true, experimentalDecorators: true },
+    },
+  },
   // Must stay last: turns off rules that conflict with Prettier.
   prettier,
 );
