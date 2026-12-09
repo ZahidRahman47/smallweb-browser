@@ -4,10 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Person, SiteView } from '@smallweb/shared';
+import type { Person, PublishSiteRequest, SiteView } from '@smallweb/shared';
 import { Types } from 'mongoose';
 import { PeopleService } from '../people/people.service.js';
-import type { PublishSiteDto } from './dto/publish-site.dto.js';
 import { sanitizeSiteHtml } from './html/html-sanitizer.js';
 import { extractText } from './html/text-extractor.js';
 import type { RevisionRecord } from './schemas/revision.schema.js';
@@ -31,6 +30,14 @@ export class SitesService {
     return this.toView(site, revision);
   }
 
+  /** The current revision, or null when the address leads nowhere. */
+  async findCurrent(address: string): Promise<SiteView | null> {
+    const site = await this.sites.findByAddress(address);
+    if (!site) return null;
+    const revision = await this.sites.findRevision(site._id, site.currentRevisionId);
+    return revision ? this.toView(site, revision) : null;
+  }
+
   /** One exact revision, so a page returned to is the page that was left (FR-5.2). */
   async getRevision(address: string, revisionId: Types.ObjectId): Promise<SiteView> {
     const site = await this.requireSite(address);
@@ -43,7 +50,7 @@ export class SitesService {
    * Publishes a site (FR-8). A new address creates the site; the author's own
    * address gets a new revision; someone else's address is refused.
    */
-  async publish(dto: PublishSiteDto): Promise<SiteView> {
+  async publish(dto: PublishSiteRequest): Promise<SiteView> {
     const author = await this.people.findById(dto.authorId);
     if (!author) throw new BadRequestException('Unknown author.');
 
@@ -73,6 +80,25 @@ export class SitesService {
     }
 
     return toSiteView(result.site, result.revision, author);
+  }
+
+  /**
+   * Publishes only if the site's current revision differs from `dto`
+   * (same author, title and sanitised HTML means nothing to do). Used by the
+   * seed so that running it twice never adds a revision.
+   */
+  async ensurePublished(dto: PublishSiteRequest): Promise<{ site: SiteView; changed: boolean }> {
+    const existing = await this.sites.findByAddress(dto.address);
+    if (existing) {
+      const current = await this.sites.findRevision(existing._id, existing.currentRevisionId);
+      const unchanged =
+        current !== null &&
+        current.authorId.toHexString() === dto.authorId &&
+        current.title === dto.title &&
+        current.html === sanitizeSiteHtml(dto.html);
+      if (unchanged) return { site: await this.toView(existing, current), changed: false };
+    }
+    return { site: await this.publish(dto), changed: true };
   }
 
   private async requireSite(address: string): Promise<SiteRecord> {

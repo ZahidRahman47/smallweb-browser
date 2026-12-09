@@ -1,24 +1,14 @@
 import { Module, ValidationPipe } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
-import { envSchema } from './config/env.validation.js';
+import { AppConfigModule } from './config/app-config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PeopleModule } from './modules/people/people.module.js';
 import { SitesModule } from './modules/sites/sites.module.js';
 
 @Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      validationSchema: envSchema,
-    }),
-    DatabaseModule,
-    HealthModule,
-    PeopleModule,
-    SitesModule,
-  ],
+  imports: [AppConfigModule, DatabaseModule, HealthModule, PeopleModule, SitesModule],
   providers: [
     // Registered here rather than in main.ts so tests that build the app get them too.
     {
