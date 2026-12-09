@@ -1,0 +1,83 @@
+.form {
+  position: relative;
+  flex: 1;
+  max-width: 720px;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.field:focus-within {
+  border-color: var(--accent);
+}
+
+/* A thin bar along the bottom edge while a page loads. */
+.field[data-loading]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 40%;
+  background: var(--accent);
+  animation: loading 1s ease-in-out infinite;
+}
+
+@keyframes loading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-mono);
+  outline: none;
+}
+
+.input[aria-invalid] {
+  color: var(--danger);
+}
+
+.go {
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.go:hover {
+  color: var(--text);
+}
+
+.error {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: var(--space-4);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--danger);
+  color: #fff;
+  font-size: 12px;
+  z-index: 1;
+}
