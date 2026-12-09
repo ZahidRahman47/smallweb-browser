@@ -1,16 +1,12 @@
-import { ApiStatus } from '@/components/ApiStatus';
-import styles from './page.module.css';
+import { Suspense } from 'react';
+import { Browser } from '@/features/browser/Browser';
 
 export default function BrowserPage() {
+  // The browser reads its location from the URL's query string, which is only
+  // known in the client; Suspense lets the rest of the page render first.
   return (
-    <main className={styles.shell}>
-      <header className={styles.chrome}>
-        <span className={styles.brand}>smallweb</span>
-        <ApiStatus />
-      </header>
-      <section className={styles.viewport}>
-        <p>Type an address to start browsing.</p>
-      </section>
-    </main>
+    <Suspense>
+      <Browser />
+    </Suspense>
   );
 }

@@ -9,7 +9,7 @@
     "noEmit": true,
     "declaration": false,
     "incremental": true,
-    "types": ["node", "react", "react-dom"],
+    "types": ["node", "react", "react-dom", "jest"],
     "plugins": [{ "name": "next" }],
     "paths": {
       "@/*": ["./src/*"]
