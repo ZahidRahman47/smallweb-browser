@@ -9,6 +9,9 @@ import { NavButtons } from '@/features/navigation/NavButtons';
 import { useNavigation } from '@/features/navigation/useNavigation';
 import { PersonPicker } from '@/features/people/PersonPicker';
 import { usePeople } from '@/features/people/usePeople';
+import { SearchBox } from '@/features/search/SearchBox';
+import { SearchResults } from '@/features/search/SearchResults';
+import { useSearchResults } from '@/features/search/useSearchResults';
 import { AddressBar } from './AddressBar';
 import styles from './Browser.module.css';
 import { linkTarget } from './link-target';
@@ -20,6 +23,7 @@ export function Browser() {
   const nav = useNavigation();
   const { entry, restore, reloadCount, navigate } = nav;
   const { page, retry } = usePageState(entry, restore, reloadCount);
+  const { search, retry: retrySearch } = useSearchResults(entry, restore, reloadCount);
   const { people, person, choose } = usePeople();
   const history = useHistory(person?.id ?? null);
 
@@ -44,6 +48,13 @@ export function Browser() {
     [navigate],
   );
 
+  const runSearch = useCallback((query: string) => navigate({ kind: 'search', query }), [navigate]);
+
+  const openResult = useCallback(
+    (address: string) => navigate({ kind: 'site', address }, 'search'),
+    [navigate],
+  );
+
   const saveScroll = useCallback(
     (y: number) => {
       if (entry) restore.update(entry.key, { scrollY: y });
@@ -64,7 +75,13 @@ export function Browser() {
           onForward={nav.forward}
           onReload={nav.reload}
         />
-        <AddressBar current={current} loading={page.status === 'loading'} onGo={go} />
+        <AddressBar
+          current={current}
+          loading={page.status === 'loading' || search?.status === 'loading'}
+          onGo={go}
+          onSearch={runSearch}
+        />
+        <SearchBox current={search?.query ?? null} onSearch={runSearch} />
         <button
           type="button"
           className={styles.toggle}
@@ -78,16 +95,28 @@ export function Browser() {
       </header>
       <div className={styles.body}>
         <section className={styles.viewport} aria-label="Page">
-          <PageView
-            page={page}
-            frameKey={entry ? `${entry.key}:${reloadCount}` : ''}
-            initialScrollY={entry ? restore.get(entry.key)?.scrollY : undefined}
-            visitedBefore={visitedBefore === true}
-            onGo={go}
-            onLink={followLink}
-            onScroll={saveScroll}
-            onRetry={retry}
-          />
+          {search ? (
+            // Each search entry (and reload) gets its own list, so its scroll is its own.
+            <SearchResults
+              key={`${entry?.key}:${reloadCount}`}
+              search={search}
+              initialScrollY={entry ? restore.get(entry.key)?.scrollY : undefined}
+              onOpen={openResult}
+              onScroll={saveScroll}
+              onRetry={retrySearch}
+            />
+          ) : (
+            <PageView
+              page={page}
+              frameKey={entry ? `${entry.key}:${reloadCount}` : ''}
+              initialScrollY={entry ? restore.get(entry.key)?.scrollY : undefined}
+              visitedBefore={visitedBefore === true}
+              onGo={go}
+              onLink={followLink}
+              onScroll={saveScroll}
+              onRetry={retry}
+            />
+          )}
         </section>
         {history.view.status !== 'closed' && (
           <HistoryPanel

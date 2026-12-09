@@ -1,3 +1,4 @@
+import type { SearchResponse } from '@smallweb/shared';
 import type { NavigationIntent } from './transition';
 
 /**
@@ -15,6 +16,8 @@ export interface EntrySnapshot {
   scrollY?: number;
   /** What created this entry (typed, link…), recorded with its first visit. */
   intent?: NavigationIntent;
+  /** The results a search entry showed, so returning shows the same ones (FR-5.3). */
+  search?: SearchResponse;
 }
 
 /** The parts of Web Storage this store needs; easy to fake in tests. */
