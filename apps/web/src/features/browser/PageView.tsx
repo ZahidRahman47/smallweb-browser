@@ -14,6 +14,8 @@ interface PageViewProps {
   initialScrollY?: number;
   /** The person browsing had been to this address before this visit. */
   visitedBefore?: boolean;
+  /** Recording this visit failed (the server could not be reached). */
+  visitNotSaved?: boolean;
   /** Publish a new version of the site being shown. */
   onEdit?: (site: SiteView) => void;
   /** Go to an address (from a start-page suggestion). */
@@ -30,6 +32,7 @@ export function PageView({
   frameKey,
   initialScrollY,
   visitedBefore = false,
+  visitNotSaved = false,
   onEdit,
   onGo,
   onLink,
@@ -67,6 +70,15 @@ export function PageView({
               by {site.author.name} · revision {site.revisionNumber}
             </span>
             {visitedBefore && <span className={styles.badge}>Visited before</span>}
+            {visitNotSaved && (
+              <span
+                className={styles.badge}
+                data-tone="warning"
+                title="The server could not be reached, so this visit is not in your history."
+              >
+                Not saved to history
+              </span>
+            )}
             {onEdit && (
               <button type="button" className={styles.edit} onClick={() => onEdit(site)}>
                 Publish a new version

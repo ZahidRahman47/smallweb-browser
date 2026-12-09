@@ -37,6 +37,11 @@
   cursor: pointer;
 }
 
+.badge[data-tone='warning'] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 /* The first of the badge and the edit button pushes both to the right. */
 .pageMeta + .badge,
 .pageMeta + .edit {

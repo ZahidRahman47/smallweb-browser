@@ -20,6 +20,22 @@
   cursor: pointer;
 }
 
+.error {
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.retry {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 /* Nobody chosen yet: draw attention, since nothing is recorded until someone is. */
 .picker[data-empty] .select {
   border-color: var(--accent);
