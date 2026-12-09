@@ -4,3 +4,5 @@ dist
 coverage
 package-lock.json
 *.md
+# Seed pages are authored content: reformatting them would publish new revisions.
+apps/api/src/seed/data/sites/*.html
