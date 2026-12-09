@@ -33,9 +33,7 @@ export class VisitsRepository {
     address: string,
     before: Date,
   ): Promise<boolean> {
-    const found = await this.model
-      .exists({ personId, address, at: { $lt: before } })
-      .exec();
+    const found = await this.model.exists({ personId, address, at: { $lt: before } }).exec();
     return found !== null;
   }
 

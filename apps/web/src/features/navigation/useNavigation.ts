@@ -94,8 +94,8 @@ export function useNavigation() {
 
   const reload = useCallback(() => {
     if (!key) return;
-    // Forget which revision this entry showed, so the newest one is loaded; keep the scroll.
-    restore.update(key, { revisionId: undefined });
+    // Forget what this entry showed (revision or results), so the newest is loaded; keep the scroll.
+    restore.update(key, { revisionId: undefined, search: undefined });
     setReloadCount((n) => n + 1);
     setArrival('same');
     setArrivalId((n) => n + 1);

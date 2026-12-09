@@ -32,7 +32,9 @@ function setup() {
     findPage: jest.fn<VisitsRepository['findPage']>(),
   };
   const people = {
-    findById: jest.fn<PeopleService['findById']>(async (id) => (String(id) === ada.id ? ada : null)),
+    findById: jest.fn<PeopleService['findById']>(async (id) =>
+      String(id) === ada.id ? ada : null,
+    ),
   };
   const sites = {
     findCurrent: jest.fn<SitesService['findCurrent']>(async () => null),

@@ -13,9 +13,7 @@ export interface HistoryCursor {
 }
 
 export function encodeCursor(cursor: HistoryCursor): string {
-  return Buffer.from(`${cursor.at.toISOString()}|${cursor.id.toHexString()}`).toString(
-    'base64url',
-  );
+  return Buffer.from(`${cursor.at.toISOString()}|${cursor.id.toHexString()}`).toString('base64url');
 }
 
 /** Null for anything that is not a cursor we produced. */

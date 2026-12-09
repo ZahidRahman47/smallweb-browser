@@ -9,13 +9,15 @@ interface AddressBarProps {
   current: string | null;
   loading: boolean;
   onGo: (address: string) => void;
+  /** Offered when the input is not an address: search for it instead. */
+  onSearch?: (query: string) => void;
 }
 
 /**
  * Type an address, press Enter, go there (FR-1). The bar always shows the
  * current page's address, except while the reader is typing a new one.
  */
-export function AddressBar({ current, loading, onGo }: AddressBarProps) {
+export function AddressBar({ current, loading, onGo, onSearch }: AddressBarProps) {
   const [draft, setDraft] = useState(current ?? '');
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
@@ -76,6 +78,23 @@ export function AddressBar({ current, loading, onGo }: AddressBarProps) {
       {error && (
         <p id={errorId} className={styles.error} role="alert">
           {error}
+          {onSearch && draft.trim() && (
+            <>
+              {' '}
+              <button
+                type="button"
+                className={styles.searchInstead}
+                onClick={() => {
+                  const query = draft.trim();
+                  setDraft(current ?? '');
+                  setError(null);
+                  onSearch(query);
+                }}
+              >
+                Search for “{draft.trim()}” instead
+              </button>
+            </>
+          )}
         </p>
       )}
     </form>

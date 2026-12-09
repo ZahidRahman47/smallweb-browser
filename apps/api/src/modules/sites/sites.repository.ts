@@ -18,6 +18,9 @@ export interface SiteWithRevision {
   revision: RevisionRecord;
 }
 
+/** A site found by full-text search, with MongoDB's relevance score. */
+export type TextHit = Pick<SiteRecord, 'address' | 'title' | 'text'> & { score: number };
+
 /**
  * The only class that reads or writes `sites` and `revisions`.
  *
@@ -34,6 +37,25 @@ export class SitesRepository {
 
   findByAddress(address: string): Promise<SiteRecord | null> {
     return this.sites.findOne({ address }).lean<SiteRecord>().exec();
+  }
+
+  /**
+   * Sites whose title or text match `query`, most relevant first (D-8). Uses
+   * the `site_text_search` index: words are stemmed, common words ignored,
+   * "quoted phrases" and -excluded words work as in MongoDB's $text.
+   * Equal scores are ordered by address, so the same query always gives the
+   * same list.
+   */
+  searchText(query: string, limit: number): Promise<TextHit[]> {
+    return this.sites
+      .find(
+        { $text: { $search: query } },
+        { _id: 0, address: 1, title: 1, text: 1, score: { $meta: 'textScore' } },
+      )
+      .sort({ score: { $meta: 'textScore' }, address: 1 })
+      .limit(limit)
+      .lean<TextHit[]>()
+      .exec();
   }
 
   /** A revision, only if it belongs to the given site. */

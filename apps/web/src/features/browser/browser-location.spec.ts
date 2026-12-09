@@ -33,6 +33,43 @@ describe('browser location', () => {
     });
   });
 
+  it('reads a search, trimmed', () => {
+    expect(read('/?q=%20fog%20horn%20&e=k3')).toEqual({
+      location: { kind: 'search', query: 'fog horn' },
+      key: 'k3',
+    });
+  });
+
+  it('treats a blank search as the start page', () => {
+    expect(read('/?q=%20%20&e=k4').location).toEqual({ kind: 'start' });
+  });
+
+  it('prefers the address when both are given', () => {
+    expect(read('/?a=tidepool.zz&q=fog&e=k5').location).toEqual({
+      kind: 'site',
+      address: 'tidepool.zz',
+    });
+  });
+
+  it.each(['fog', '"lighthouse keeper" -radio', 'a&b=c'])('round-trips the search %j', (query) => {
+    expect(read(entryUrl({ kind: 'search', query }, 'k6'))).toEqual({
+      location: { kind: 'search', query },
+      key: 'k6',
+    });
+  });
+
+  it('compares searches by their query', () => {
+    expect(sameLocation({ kind: 'search', query: 'fog' }, { kind: 'search', query: 'fog' })).toBe(
+      true,
+    );
+    expect(sameLocation({ kind: 'search', query: 'fog' }, { kind: 'search', query: 'tide' })).toBe(
+      false,
+    );
+    expect(sameLocation({ kind: 'search', query: 'a.zz' }, { kind: 'site', address: 'a.zz' })).toBe(
+      false,
+    );
+  });
+
   it('compares locations by what they point at', () => {
     expect(sameLocation({ kind: 'start' }, { kind: 'start' })).toBe(true);
     expect(sameLocation({ kind: 'site', address: 'a.zz' }, { kind: 'site', address: 'a.zz' })).toBe(

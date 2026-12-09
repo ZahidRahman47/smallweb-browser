@@ -13,7 +13,7 @@ import type { RevisionRecord } from './schemas/revision.schema.js';
 import type { SiteRecord } from './schemas/site.schema.js';
 import { AddressTakenError, StaleRevisionError } from './sites.errors.js';
 import { toSiteView } from './sites.mapper.js';
-import { SitesRepository, type SiteWithRevision } from './sites.repository.js';
+import { SitesRepository, type SiteWithRevision, type TextHit } from './sites.repository.js';
 
 @Injectable()
 export class SitesService {
@@ -45,6 +45,11 @@ export class SitesService {
     if (!site) return null;
     const revision = await this.sites.findRevision(site._id, new Types.ObjectId(revisionId));
     return revision ? this.toView(site, revision) : null;
+  }
+
+  /** Sites matching a full-text query, most relevant first. */
+  findByText(query: string, limit: number): Promise<TextHit[]> {
+    return this.sites.searchText(query, limit);
   }
 
   /** One exact revision, so a page returned to is the page that was left (FR-5.2). */

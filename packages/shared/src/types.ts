@@ -38,11 +38,16 @@ export interface PublishSiteRequest {
 
 // ── Search ────────────────────────────────────────────────
 
+/** Longest search query accepted, in characters. */
+export const MAX_SEARCH_QUERY_LENGTH = 200;
+
 export interface SearchResult {
   address: string;
   title: string;
   /** Plain-text excerpt around the first match. */
   snippet: string;
+  /** `[start, end)` character ranges in `snippet` where a query word was found. */
+  highlights: Array<[number, number]>;
   score: number;
 }
 

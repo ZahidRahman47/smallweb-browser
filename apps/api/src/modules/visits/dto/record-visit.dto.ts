@@ -1,4 +1,9 @@
-import { normalizeAddress, type RecordVisitRequest, type Transition, TRANSITIONS } from '@smallweb/shared';
+import {
+  normalizeAddress,
+  type RecordVisitRequest,
+  type Transition,
+  TRANSITIONS,
+} from '@smallweb/shared';
 import { Transform } from 'class-transformer';
 import { IsIn, IsMongoId, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
