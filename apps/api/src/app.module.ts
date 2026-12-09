@@ -5,6 +5,8 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { envSchema } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { PeopleModule } from './modules/people/people.module.js';
+import { SitesModule } from './modules/sites/sites.module.js';
 
 @Module({
   imports: [
@@ -14,6 +16,8 @@ import { HealthModule } from './health/health.module.js';
     }),
     DatabaseModule,
     HealthModule,
+    PeopleModule,
+    SitesModule,
   ],
   providers: [
     // Registered here rather than in main.ts so tests that build the app get them too.
