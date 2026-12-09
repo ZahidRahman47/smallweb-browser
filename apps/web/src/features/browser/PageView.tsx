@@ -1,5 +1,6 @@
 'use client';
 
+import type { SiteView } from '@smallweb/shared';
 import type { ReactNode } from 'react';
 import { SiteFrame } from '@/features/frame/SiteFrame';
 import type { PageState } from './page-state';
@@ -13,6 +14,8 @@ interface PageViewProps {
   initialScrollY?: number;
   /** The person browsing had been to this address before this visit. */
   visitedBefore?: boolean;
+  /** Publish a new version of the site being shown. */
+  onEdit?: (site: SiteView) => void;
   /** Go to an address (from a start-page suggestion). */
   onGo: (address: string) => void;
   /** A link inside the shown page was activated; `href` is untrusted. */
@@ -27,6 +30,7 @@ export function PageView({
   frameKey,
   initialScrollY,
   visitedBefore = false,
+  onEdit,
   onGo,
   onLink,
   onScroll,
@@ -63,6 +67,11 @@ export function PageView({
               by {site.author.name} · revision {site.revisionNumber}
             </span>
             {visitedBefore && <span className={styles.badge}>Visited before</span>}
+            {onEdit && (
+              <button type="button" className={styles.edit} onClick={() => onEdit(site)}>
+                Publish a new version
+              </button>
+            )}
           </div>
           {/* Each session entry, revision and reload gets its own frame (and nonce). */}
           <SiteFrame

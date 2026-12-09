@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback } from 'react';
+import type { SiteView } from '@smallweb/shared';
+import { useCallback, useState } from 'react';
 import { ApiStatus } from '@/components/ApiStatus';
 import { HistoryPanel } from '@/features/history/HistoryPanel';
 import { useHistory } from '@/features/history/useHistory';
@@ -9,6 +10,8 @@ import { NavButtons } from '@/features/navigation/NavButtons';
 import { useNavigation } from '@/features/navigation/useNavigation';
 import { PersonPicker } from '@/features/people/PersonPicker';
 import { usePeople } from '@/features/people/usePeople';
+import type { PublishFormValues } from '@/features/publish/publish-form';
+import { PublishDialog } from '@/features/publish/PublishDialog';
 import { SearchBox } from '@/features/search/SearchBox';
 import { SearchResults } from '@/features/search/SearchResults';
 import { useSearchResults } from '@/features/search/useSearchResults';
@@ -62,6 +65,44 @@ export function Browser() {
     [entry, restore],
   );
 
+  /** The publish dialog, when open: empty for a new site, filled in for a new version. */
+  const [publishing, setPublishing] = useState<{
+    initial: PublishFormValues;
+    editing: boolean;
+  } | null>(null);
+
+  const publishNew = useCallback(
+    () =>
+      setPublishing({
+        initial: { address: '', title: '', html: '', authorId: person?.id ?? '' },
+        editing: false,
+      }),
+    [person],
+  );
+
+  const publishVersion = useCallback(
+    (site: SiteView) =>
+      setPublishing({
+        initial: {
+          address: site.address,
+          title: site.title,
+          html: site.html,
+          authorId: site.author.id,
+        },
+        editing: true,
+      }),
+    [],
+  );
+
+  // Show what was just published. Going to the page already open reloads it, so it shows the new version.
+  const showPublished = useCallback(
+    (site: SiteView) => {
+      setPublishing(null);
+      navigate({ kind: 'site', address: site.address });
+    },
+    [navigate],
+  );
+
   const current = page.status === 'start' ? null : page.address;
 
   return (
@@ -90,6 +131,9 @@ export function Browser() {
         >
           History
         </button>
+        <button type="button" className={styles.toggle} onClick={publishNew}>
+          Publish
+        </button>
         <PersonPicker people={people} person={person} onChoose={choose} />
         <ApiStatus />
       </header>
@@ -111,6 +155,7 @@ export function Browser() {
               frameKey={entry ? `${entry.key}:${reloadCount}` : ''}
               initialScrollY={entry ? restore.get(entry.key)?.scrollY : undefined}
               visitedBefore={visitedBefore === true}
+              onEdit={publishVersion}
               onGo={go}
               onLink={followLink}
               onScroll={saveScroll}
@@ -130,6 +175,15 @@ export function Browser() {
           />
         )}
       </div>
+      {publishing && (
+        <PublishDialog
+          people={people}
+          initial={publishing.initial}
+          editing={publishing.editing}
+          onClose={() => setPublishing(null)}
+          onPublished={showPublished}
+        />
+      )}
     </main>
   );
 }
