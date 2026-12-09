@@ -15,12 +15,18 @@ import { FRAME_MESSAGE_SOURCE } from './frame-messages';
  *   - forbids form submission and <base> (form-action, base-uri).
  *
  * The bridge script is the only code that runs inside the page. It turns link
- * clicks into a message to the browser instead of letting the frame navigate.
+ * clicks into a message to the browser instead of letting the frame navigate,
+ * reports the scroll position, and restores it when the page is returned to.
  */
 
-export interface FrameDocumentOptions {
+export interface BridgeOptions {
   /** Origin of the browser app; the bridge only ever posts messages to it. */
   parentOrigin: string;
+  /** Where to scroll to on load, to restore a page as it was left (FR-5.1). */
+  initialScrollY?: number;
+}
+
+export interface FrameDocumentOptions extends BridgeOptions {
   /** Unique per render. */
   nonce: string;
 }
@@ -39,12 +45,35 @@ export function contentSecurityPolicy(nonce: string): string {
 /**
  * The bridge: the only script that runs inside a page. Written as plain text
  * (not a compiled function) so exactly this code ships, whatever the bundler
- * or minifier does. `PARENT_ORIGIN` and `SOURCE` are filled in per render.
+ * or minifier does. The __PLACEHOLDERS__ are filled in per render.
  */
 const BRIDGE_TEMPLATE = `
 (function () {
   var PARENT_ORIGIN = __PARENT_ORIGIN__;
   var SOURCE = __SOURCE__;
+  var INITIAL_SCROLL_Y = __INITIAL_SCROLL_Y__;
+
+  function post(message) {
+    message.source = SOURCE;
+    window.parent.postMessage(message, PARENT_ORIGIN);
+  }
+
+  // Restore: this script runs at the end of <body>, so the page is laid out and
+  // can be scrolled before its first paint. Again on load, in case it grew.
+  if (INITIAL_SCROLL_Y > 0) {
+    window.scrollTo(0, INITIAL_SCROLL_Y);
+    window.addEventListener('load', function () { window.scrollTo(0, INITIAL_SCROLL_Y); });
+  }
+
+  // Report the scroll position, at most every 150 ms.
+  var scrollTimer = null;
+  window.addEventListener('scroll', function () {
+    if (scrollTimer !== null) return;
+    scrollTimer = setTimeout(function () {
+      scrollTimer = null;
+      post({ type: 'scroll', y: Math.round(window.scrollY) });
+    }, 150);
+  }, { passive: true });
 
   function onLinkActivated(event) {
     var target = event.target;
@@ -57,7 +86,9 @@ const BRIDGE_TEMPLATE = `
 
     // Never let the frame navigate itself: ask the browser to do it.
     event.preventDefault();
-    window.parent.postMessage({ source: SOURCE, type: 'navigate', href: href }, PARENT_ORIGIN);
+    // Report exactly where the reader was, so coming back lands in the same place.
+    post({ type: 'scroll', y: Math.round(window.scrollY) });
+    post({ type: 'navigate', href: href });
   }
 
   document.addEventListener('click', onLinkActivated, true);
@@ -66,12 +97,12 @@ const BRIDGE_TEMPLATE = `
 })();
 `;
 
-export function bridgeScript(parentOrigin: string): string {
+export function bridgeScript({ parentOrigin, initialScrollY = 0 }: BridgeOptions): string {
+  const scrollY = Number.isFinite(initialScrollY) ? Math.max(0, Math.round(initialScrollY)) : 0;
   // Function replacers, so `$` in a value is never read as a replacement pattern.
-  return BRIDGE_TEMPLATE.replace('__PARENT_ORIGIN__', () => JSON.stringify(parentOrigin)).replace(
-    '__SOURCE__',
-    () => JSON.stringify(FRAME_MESSAGE_SOURCE),
-  );
+  return BRIDGE_TEMPLATE.replace('__PARENT_ORIGIN__', () => JSON.stringify(parentOrigin))
+    .replace('__SOURCE__', () => JSON.stringify(FRAME_MESSAGE_SOURCE))
+    .replace('__INITIAL_SCROLL_Y__', () => String(scrollY));
 }
 
 /** Base look for pages that bring no styles of their own; authors' CSS overrides it. */
@@ -83,7 +114,7 @@ const BASE_STYLES = `
 
 /** Builds the complete document a page is displayed in. */
 export function buildFrameDocument(html: string, options: FrameDocumentOptions): string {
-  const { parentOrigin, nonce } = options;
+  const { nonce, ...bridge } = options;
 
   return [
     '<!doctype html>',
@@ -96,7 +127,7 @@ export function buildFrameDocument(html: string, options: FrameDocumentOptions):
     '</head>',
     '<body>',
     html,
-    `<script nonce="${nonce}">${bridgeScript(parentOrigin)}</script>`,
+    `<script nonce="${nonce}">${bridgeScript(bridge)}</script>`,
     '</body>',
     '</html>',
   ].join('\n');
