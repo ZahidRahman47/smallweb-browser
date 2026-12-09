@@ -5,6 +5,7 @@ import { AppConfigModule } from './config/app-config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PeopleModule } from './modules/people/people.module.js';
+import { SearchModule } from './modules/search/search.module.js';
 import { SitesModule } from './modules/sites/sites.module.js';
 import { VisitsModule } from './modules/visits/visits.module.js';
 
@@ -16,6 +17,7 @@ import { VisitsModule } from './modules/visits/visits.module.js';
     PeopleModule,
     SitesModule,
     VisitsModule,
+    SearchModule,
   ],
   providers: [
     // Registered here rather than in main.ts so tests that build the app get them too.
