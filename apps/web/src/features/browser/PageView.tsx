@@ -7,15 +7,28 @@ import styles from './PageView.module.css';
 
 interface PageViewProps {
   page: PageState;
+  /** Identifies the session entry (and reload): a new one gets a fresh frame. */
+  frameKey: string;
+  /** Scroll position to restore in the shown page. */
+  initialScrollY?: number;
   /** Go to an address (from a start-page suggestion). */
   onGo: (address: string) => void;
   /** A link inside the shown page was activated; `href` is untrusted. */
   onLink: (href: string) => void;
+  onScroll: (y: number) => void;
   onRetry: () => void;
 }
 
 /** The viewport: renders whichever state the current page is in. */
-export function PageView({ page, onGo, onLink, onRetry }: PageViewProps) {
+export function PageView({
+  page,
+  frameKey,
+  initialScrollY,
+  onGo,
+  onLink,
+  onScroll,
+  onRetry,
+}: PageViewProps) {
   switch (page.status) {
     case 'start':
       return (
@@ -47,12 +60,14 @@ export function PageView({ page, onGo, onLink, onRetry }: PageViewProps) {
               by {site.author.name} · revision {site.revisionNumber}
             </span>
           </div>
-          {/* A new revision gets a new frame (and a new nonce). */}
+          {/* Each session entry, revision and reload gets its own frame (and nonce). */}
           <SiteFrame
-            key={site.revisionId}
+            key={`${frameKey}:${site.revisionId}`}
             html={site.html}
             title={site.title}
+            initialScrollY={initialScrollY}
             onNavigate={onLink}
+            onScroll={onScroll}
           />
         </div>
       );

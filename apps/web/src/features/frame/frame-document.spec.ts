@@ -45,17 +45,31 @@ describe('buildFrameDocument', () => {
 });
 
 describe('bridgeScript', () => {
+  const parentOrigin = 'http://localhost:3000';
+
   it('posts only to the browser origin, never to "*"', () => {
-    const script = bridgeScript('http://localhost:3000');
+    const script = bridgeScript({ parentOrigin });
     expect(script).toContain('"http://localhost:3000"');
     expect(script).not.toContain("'*'");
   });
 
   it('leaves no placeholders behind', () => {
-    expect(bridgeScript('http://localhost:3000')).not.toMatch(/__[A-Z_]+__/);
+    expect(bridgeScript({ parentOrigin, initialScrollY: 10 })).not.toMatch(/__[A-Z_]+__/);
   });
 
   it('is valid JavaScript', () => {
-    expect(() => new Function(bridgeScript('http://localhost:3000'))).not.toThrow();
+    expect(() => new Function(bridgeScript({ parentOrigin, initialScrollY: 10 }))).not.toThrow();
+  });
+
+  it.each([
+    [420, '420'],
+    [420.7, '421'],
+    [undefined, '0'],
+    [-5, '0'],
+    [NaN, '0'],
+  ])('restores scroll %p as %s', (initialScrollY, expected) => {
+    expect(bridgeScript({ parentOrigin, initialScrollY })).toContain(
+      `var INITIAL_SCROLL_Y = ${expected};`,
+    );
   });
 });

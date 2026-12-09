@@ -1,0 +1,25 @@
+.group {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--bg);
+}
+
+.button:disabled {
+  color: var(--border);
+  cursor: default;
+}

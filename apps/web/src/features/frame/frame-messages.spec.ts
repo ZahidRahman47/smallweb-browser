@@ -1,4 +1,9 @@
-import { FRAME_MESSAGE_SOURCE, MAX_HREF_LENGTH, parseFrameMessage } from './frame-messages';
+import {
+  FRAME_MESSAGE_SOURCE,
+  MAX_HREF_LENGTH,
+  MAX_SCROLL_Y,
+  parseFrameMessage,
+} from './frame-messages';
 
 const navigate = (href: unknown) => ({ source: FRAME_MESSAGE_SOURCE, type: 'navigate', href });
 
@@ -15,6 +20,17 @@ describe('parseFrameMessage', () => {
       type: 'navigate',
       href: 'a.zz',
     });
+  });
+
+  it('accepts a scroll position', () => {
+    expect(parseFrameMessage({ source: FRAME_MESSAGE_SOURCE, type: 'scroll', y: 420.6 })).toEqual({
+      type: 'scroll',
+      y: 421,
+    });
+  });
+
+  it.each([-1, Infinity, NaN, MAX_SCROLL_Y + 1, '100'])('rejects a scroll position of %p', (y) => {
+    expect(parseFrameMessage({ source: FRAME_MESSAGE_SOURCE, type: 'scroll', y })).toBeNull();
   });
 
   it.each([
