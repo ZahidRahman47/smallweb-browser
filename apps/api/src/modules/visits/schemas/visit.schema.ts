@@ -42,6 +42,8 @@ export const VisitSchema = SchemaFactory.createForClass(VisitEntity);
 
 // A person's history, newest first, paginated by (at, _id).
 VisitSchema.index({ personId: 1, at: -1, _id: -1 });
+// "Has this person been here before?"
+VisitSchema.index({ personId: 1, address: 1, at: -1 });
 // Seeding twice must not double the history.
 VisitSchema.index(
   { seedKey: 1 },

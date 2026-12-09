@@ -8,10 +8,11 @@ import { ApiRequestError } from '@/lib/api/client';
 import { getRevision, getSite } from '@/lib/api/sites';
 import type { PageState } from './page-state';
 
+/** `load` names the entry and reload a result belongs to, e.g. `k7f2q9:0`. */
 type FetchResult =
-  | { key: string; site: SiteView }
-  | { key: string; notFound: true }
-  | { key: string; error: string };
+  | { load: string; site: SiteView }
+  | { load: string; notFound: true }
+  | { load: string; error: string };
 
 /**
  * Loads the page for a session entry and reports which state the viewport is in.
@@ -30,6 +31,8 @@ export function usePageState(
   const parsed = address === null ? null : parseAddress(address);
   const valid = parsed?.ok ? parsed.address : null;
   const key = entry?.key ?? null;
+  // A reload of the same entry is a new load: it shows "loading" until the newest version arrives.
+  const load = key === null ? null : `${key}:${reloadCount}`;
 
   const [result, setResult] = useState<FetchResult | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -39,12 +42,12 @@ export function usePageState(
   }, []);
 
   useEffect(() => {
-    if (key === null || valid === null) return;
+    if (key === null || load === null || valid === null) return;
     const controller = new AbortController();
     const { signal } = controller;
     const shownBefore = restore.get(key)?.revisionId;
 
-    const load = shownBefore
+    const request = shownBefore
       ? getRevision(valid, shownBefore, signal).catch((error: unknown) => {
           // The revision should always exist; if it somehow doesn't, show the current page.
           if (error instanceof ApiRequestError && error.isNotFound) return getSite(valid, signal);
@@ -52,18 +55,18 @@ export function usePageState(
         })
       : getSite(valid, signal);
 
-    load
+    request
       .then((site) => {
         restore.update(key, { revisionId: site.revisionId });
-        setResult({ key, site });
+        setResult({ load, site });
       })
       .catch((error: unknown) => {
         if (signal.aborted) return;
         if (error instanceof ApiRequestError && error.isNotFound) {
-          setResult({ key, notFound: true });
+          setResult({ load, notFound: true });
         } else {
           setResult({
-            key,
+            load,
             error: error instanceof Error ? error.message : 'Something went wrong.',
           });
         }
@@ -72,26 +75,26 @@ export function usePageState(
     // Leaving before the response arrives cancels it, so a slow answer for
     // an old entry can never replace the current page.
     return () => controller.abort();
-  }, [key, valid, restore, reloadCount, attempt]);
+  }, [key, load, valid, restore, attempt]);
 
-  return { page: derivePageState(key, address, parsed, result), retry };
+  return { page: derivePageState(load, address, parsed, result), retry };
 }
 
 function derivePageState(
-  key: string | null,
+  load: string | null,
   address: string | null,
   parsed: ReturnType<typeof parseAddress> | null,
   result: FetchResult | null,
 ): PageState {
   if (address === null || parsed === null) return { status: 'start' };
   // The URL has not been given an entry key yet (a moment after first opening it).
-  if (key === null) return { status: 'loading', address };
+  if (load === null) return { status: 'loading', address };
   if (!parsed.ok) {
     return { status: 'nowhere', address, reason: describeAddressError(parsed.error) };
   }
 
-  // A result for another entry (or none yet) means this one is still loading.
-  if (!result || result.key !== key) return { status: 'loading', address: parsed.address };
+  // A result for another entry or reload (or none yet) means this one is still loading.
+  if (!result || result.load !== load) return { status: 'loading', address: parsed.address };
   if ('site' in result) return { status: 'shown', address: parsed.address, site: result.site };
   if ('notFound' in result) return { status: 'nowhere', address: parsed.address };
   return { status: 'error', address: parsed.address, message: result.error };

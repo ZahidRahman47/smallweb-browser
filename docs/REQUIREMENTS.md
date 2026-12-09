@@ -82,7 +82,7 @@ One person can be both. There are no accounts, passwords or roles.
 
 ### FR-9 People
 - **FR-9.1** The current person is chosen from a list; the choice persists across page reloads.
-- **FR-9.2** Switching person starts a fresh session history (see D-6).
+- **FR-9.2** Switching person changes whose history new visits go to; back and forward are left as they are (see D-6).
 
 ### FR-10 Seed data
 - **FR-10.1** A single command populates the database.
@@ -153,7 +153,7 @@ Decisions the requirements leave open, and the choice made for each.
 | D-3 | Is history stored or derived? | **Derived** from append-only visits. There is no separate history table. | One source of truth; history can never drift from what actually happened. |
 | D-4 | Does publishing replace a page or add to it? | Adds a **revision**. A visit and a session entry remember which revision was shown. | Makes "the page that was left" literally true, even after a republish. |
 | D-5 | Is a visit to a Nowhere address recorded? | Yes, marked as not found. | It happened; real browsers record it too. |
-| D-6 | What happens to back/forward when switching person? | Session history is reset. | The back stack belongs to whoever was browsing; it must not leak across people. |
+| D-6 | What happens to back/forward when switching person? | Nothing: back and forward are kept. Only visits made after the switch go to the new person. | Back and forward belong to the tab, as in a real browser; history belongs to the person. Resetting the tab's history is not something a web page can do, so promising it would be false. |
 | D-7 | How is published HTML contained? | Sanitised on publish (scripts, event handlers, forms, meta-refresh and external resources removed), then rendered in a sandboxed iframe with a strict Content-Security-Policy. Link clicks are reported to the browser by a small trusted script, never followed by the page itself. | Two independent layers (NFR-1.3); either one alone still contains the page. |
 | D-8 | Where is search computed? | In MongoDB, using a text index over the title and the page's plain text (extracted from the HTML on publish). | Ranked full-text search with no extra infrastructure; the text is extracted once, not on every query. |
 | D-9 | Are search results part of back/forward? | Yes, a search is a session entry of its own. | Required for "return to results" (FR-7.4). |

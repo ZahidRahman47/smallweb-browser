@@ -6,9 +6,17 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PeopleModule } from './modules/people/people.module.js';
 import { SitesModule } from './modules/sites/sites.module.js';
+import { VisitsModule } from './modules/visits/visits.module.js';
 
 @Module({
-  imports: [AppConfigModule, DatabaseModule, HealthModule, PeopleModule, SitesModule],
+  imports: [
+    AppConfigModule,
+    DatabaseModule,
+    HealthModule,
+    PeopleModule,
+    SitesModule,
+    VisitsModule,
+  ],
   providers: [
     // Registered here rather than in main.ts so tests that build the app get them too.
     {

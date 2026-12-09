@@ -38,6 +38,15 @@ export class SitesService {
     return revision ? this.toView(site, revision) : null;
   }
 
+  /** One exact revision of the site at `address`, or null if there is no such pair. */
+  async findRevision(address: string, revisionId: string): Promise<SiteView | null> {
+    if (!Types.ObjectId.isValid(revisionId)) return null;
+    const site = await this.sites.findByAddress(address);
+    if (!site) return null;
+    const revision = await this.sites.findRevision(site._id, new Types.ObjectId(revisionId));
+    return revision ? this.toView(site, revision) : null;
+  }
+
   /** One exact revision, so a page returned to is the page that was left (FR-5.2). */
   async getRevision(address: string, revisionId: Types.ObjectId): Promise<SiteView> {
     const site = await this.requireSite(address);

@@ -10,6 +10,7 @@ import {
   sameLocation,
 } from '@/features/browser/browser-location';
 import { RestoreStore } from './restore-store';
+import { type NavigationIntent, visitTransition } from './transition';
 import {
   type Arrival,
   arriveAt,
@@ -69,6 +70,8 @@ export function useNavigation() {
   const [restore] = useState(() => new RestoreStore(browserStorage()));
   /** Bumped by reload(): makes the page load its newest version again. */
   const [reloadCount, setReloadCount] = useState(0);
+  /** Bumped on every arrival (including reloads): each one is one visit. */
+  const [arrivalId, setArrivalId] = useState(0);
 
   // A URL without an entry key (first visit, or one typed into the real
   // address bar) gets one, replacing the history entry rather than adding one.
@@ -86,6 +89,7 @@ export function useNavigation() {
     saveStack(next.stack);
     setStack(next.stack);
     setArrival(next.arrival);
+    setArrivalId((n) => n + 1);
   }, [key]);
 
   const reload = useCallback(() => {
@@ -93,19 +97,23 @@ export function useNavigation() {
     // Forget which revision this entry showed, so the newest one is loaded; keep the scroll.
     restore.update(key, { revisionId: undefined });
     setReloadCount((n) => n + 1);
+    setArrival('same');
+    setArrivalId((n) => n + 1);
   }, [key, restore]);
 
   /** Go somewhere new: a new entry, after the current one (forward entries are lost). */
   const navigate = useCallback(
-    (to: BrowserLocation) => {
+    (to: BrowserLocation, intent: NavigationIntent = 'typed') => {
       // Asking for the page you are already on reloads it, as real browsers do.
       if (key && sameLocation(to, location)) {
         reload();
         return;
       }
-      router.push(entryUrl(to, createEntryKey()), { scroll: false });
+      const newKey = createEntryKey();
+      restore.update(newKey, { intent });
+      router.push(entryUrl(to, newKey), { scroll: false });
     },
-    [key, location, reload, router],
+    [key, location, reload, restore, router],
   );
 
   const back = useCallback(() => window.history.back(), []);
@@ -116,7 +124,10 @@ export function useNavigation() {
   return {
     /** Null for the moment between opening a URL and it receiving an entry key. */
     entry: key ? ({ key, location } satisfies Entry) : null,
-    arrival,
+    /** Identifies this arrival at the entry; a reload is a new arrival. */
+    arrivalId,
+    /** How the current entry was reached, for recording the visit. */
+    transition: visitTransition(arrival, key ? restore.get(key)?.intent : undefined),
     restore,
     reloadCount,
     navigate,

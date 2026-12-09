@@ -11,6 +11,8 @@ interface PageViewProps {
   frameKey: string;
   /** Scroll position to restore in the shown page. */
   initialScrollY?: number;
+  /** The person browsing had been to this address before this visit. */
+  visitedBefore?: boolean;
   /** Go to an address (from a start-page suggestion). */
   onGo: (address: string) => void;
   /** A link inside the shown page was activated; `href` is untrusted. */
@@ -24,6 +26,7 @@ export function PageView({
   page,
   frameKey,
   initialScrollY,
+  visitedBefore = false,
   onGo,
   onLink,
   onScroll,
@@ -59,6 +62,7 @@ export function PageView({
             <span className={styles.pageMeta}>
               by {site.author.name} · revision {site.revisionNumber}
             </span>
+            {visitedBefore && <span className={styles.badge}>Visited before</span>}
           </div>
           {/* Each session entry, revision and reload gets its own frame (and nonce). */}
           <SiteFrame

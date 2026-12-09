@@ -84,6 +84,12 @@ export interface Visit {
   at: string;
 }
 
+export interface RecordVisitResponse {
+  visit: Visit;
+  /** True when this person had visited the address before this visit ("in history"). */
+  visitedBefore: boolean;
+}
+
 // ── Common ────────────────────────────────────────────────
 
 /** One page of a cursor-paginated list. `nextCursor` is null on the last page. */

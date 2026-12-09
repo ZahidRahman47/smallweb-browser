@@ -27,6 +27,16 @@
   white-space: nowrap;
 }
 
+.badge {
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 /* Appears only if loading takes a moment, so fast loads don't flash. */
 .loading {
   flex: 1;
