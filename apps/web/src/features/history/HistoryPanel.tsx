@@ -8,6 +8,9 @@ import type { HistoryView } from './useHistory';
 interface HistoryPanelProps {
   view: Exclude<HistoryView, { status: 'closed' }>;
   person: Person | null;
+  /** Everyone who can browse, offered when nobody is chosen yet. */
+  people: Person[];
+  onChoose: (personId: string) => void;
   /** The address now open, marked in the list. */
   current: string | null;
   onJump: (address: string) => void;
@@ -20,6 +23,8 @@ interface HistoryPanelProps {
 export function HistoryPanel({
   view,
   person,
+  people,
+  onChoose,
   current,
   onJump,
   onLoadMore,
@@ -38,6 +43,8 @@ export function HistoryPanel({
         <Body
           view={view}
           person={person}
+          people={people}
+          onChoose={onChoose}
           current={current}
           onJump={onJump}
           onLoadMore={onLoadMore}
@@ -51,6 +58,8 @@ export function HistoryPanel({
 function Body({
   view,
   person,
+  people,
+  onChoose,
   current,
   onJump,
   onLoadMore,
@@ -58,7 +67,20 @@ function Body({
 }: Omit<HistoryPanelProps, 'onClose'>) {
   switch (view.status) {
     case 'no-person':
-      return <p className={styles.note}>Choose who is browsing to see their history.</p>;
+      return (
+        <div className={styles.note}>
+          <p>History belongs to a person. Who is browsing?</p>
+          <ul className={styles.people}>
+            {people.map((p) => (
+              <li key={p.id}>
+                <button type="button" className={styles.person} onClick={() => onChoose(p.id)}>
+                  {p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
 
     case 'loading':
       return <p className={styles.note}>Loading…</p>;

@@ -21,8 +21,8 @@ interface VisitRecorderInput {
  * Records one visit per arrival (FR-6), once the page has settled: shown, or
  * Nowhere. Errors are not visits; the person never saw the page.
  *
- * Returns whether the person had been to this address before, for the
- * "visited before" hint, or null while that is not known for this page.
+ * Returns, for the page on screen: whether the person had been to this
+ * address before (null while not known), and whether saving the visit failed.
  */
 export function useVisitRecorder({
   personId,
@@ -31,11 +31,13 @@ export function useVisitRecorder({
   transition,
   page,
   onRecorded,
-}: VisitRecorderInput): boolean | null {
+}: VisitRecorderInput): { visitedBefore: boolean | null; notSaved: boolean } {
   const arrival = entry ? `${entry.key}:${arrivalId}` : null;
   /** The arrival last recorded, so Strict Mode and re-renders never record twice. */
   const recordedRef = useRef<string | null>(null);
-  const [answer, setAnswer] = useState<{ arrival: string; visitedBefore: boolean } | null>(null);
+  const [answer, setAnswer] = useState<
+    { arrival: string; visitedBefore: boolean } | { arrival: string; failed: true } | null
+  >(null);
 
   const settled = page.status === 'shown' || page.status === 'nowhere';
   const revisionId = page.status === 'shown' ? page.site.revisionId : undefined;
@@ -58,11 +60,13 @@ export function useVisitRecorder({
         setAnswer({ arrival, visitedBefore });
         onRecordedRef.current(visit, personId);
       })
-      .catch((error: unknown) => {
-        // A lost visit should never get in the way of reading the page.
-        console.error('Could not record the visit', error);
+      .catch(() => {
+        // A lost visit never gets in the way of reading the page; it is only noted beside it.
+        setAnswer({ arrival, failed: true });
       });
   }, [arrival, address, revisionId, personId, transition]);
 
-  return answer && answer.arrival === arrival ? answer.visitedBefore : null;
+  if (!answer || answer.arrival !== arrival) return { visitedBefore: null, notSaved: false };
+  if ('failed' in answer) return { visitedBefore: null, notSaved: true };
+  return { visitedBefore: answer.visitedBefore, notSaved: false };
 }

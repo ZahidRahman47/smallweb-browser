@@ -21,21 +21,26 @@ function readStoredId(): string | null {
 export function usePeople() {
   const [people, setPeople] = useState<Person[]>([]);
   const [personId, setPersonId] = useState<string | null>(null);
+  /** Why the list could not be loaded; null when it loaded (or is loading). */
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     getPeople(controller.signal)
       .then((list) => {
         setPeople(list);
+        setError(null);
         const stored = readStoredId();
         // A stored id for someone who no longer exists is ignored.
         setPersonId(list.some((p) => p.id === stored) ? stored : null);
       })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) console.error(error);
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(cause instanceof Error ? cause.message : 'Could not load people.');
       });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
 
   const choose = useCallback((id: string) => {
     setPersonId(id);
@@ -46,5 +51,16 @@ export function usePeople() {
     }
   }, []);
 
-  return { people, person: people.find((p) => p.id === personId) ?? null, choose };
+  const retry = useCallback(() => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return {
+    people,
+    person: people.find((p) => p.id === personId) ?? null,
+    error,
+    choose,
+    retry,
+  };
 }

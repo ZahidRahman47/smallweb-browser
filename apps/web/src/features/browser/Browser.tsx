@@ -27,10 +27,10 @@ export function Browser() {
   const { entry, restore, reloadCount, navigate } = nav;
   const { page, retry } = usePageState(entry, restore, reloadCount);
   const { search, retry: retrySearch } = useSearchResults(entry, restore, reloadCount);
-  const { people, person, choose } = usePeople();
+  const { people, person, error: peopleError, choose, retry: retryPeople } = usePeople();
   const history = useHistory(person?.id ?? null);
 
-  const visitedBefore = useVisitRecorder({
+  const visit = useVisitRecorder({
     personId: person?.id ?? null,
     entry,
     arrivalId: nav.arrivalId,
@@ -134,7 +134,13 @@ export function Browser() {
         <button type="button" className={styles.toggle} onClick={publishNew}>
           Publish
         </button>
-        <PersonPicker people={people} person={person} onChoose={choose} />
+        <PersonPicker
+          people={people}
+          person={person}
+          error={peopleError}
+          onChoose={choose}
+          onRetry={retryPeople}
+        />
         <ApiStatus />
       </header>
       <div className={styles.body}>
@@ -154,7 +160,8 @@ export function Browser() {
               page={page}
               frameKey={entry ? `${entry.key}:${reloadCount}` : ''}
               initialScrollY={entry ? restore.get(entry.key)?.scrollY : undefined}
-              visitedBefore={visitedBefore === true}
+              visitedBefore={visit.visitedBefore === true}
+              visitNotSaved={visit.notSaved}
               onEdit={publishVersion}
               onGo={go}
               onLink={followLink}
@@ -167,6 +174,8 @@ export function Browser() {
           <HistoryPanel
             view={history.view}
             person={person}
+            people={people}
+            onChoose={choose}
             current={current}
             onJump={jump}
             onLoadMore={history.loadMore}
