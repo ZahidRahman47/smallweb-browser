@@ -29,6 +29,11 @@ export interface SiteView {
   publishedAt: string;
 }
 
+/** Longest site title accepted, in characters. */
+export const MAX_TITLE_LENGTH = 120;
+/** 200 KB of HTML: far more than a hand-written page needs, small enough to stay cheap. */
+export const MAX_HTML_LENGTH = 200_000;
+
 export interface PublishSiteRequest {
   address: string;
   title: string;
