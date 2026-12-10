@@ -33,28 +33,32 @@ smallweb-browser/
 │   │       ├── main.ts              bootstrap: prefix, pipes, filters, CORS, helmet
 │   │       ├── app.module.ts
 │   │       ├── config/              env schema + typed config
-│   │       ├── common/              exception filter, shared pipes
+│   │       ├── database/            MongoDB connection
+│   │       ├── health/              GET /health
+│   │       ├── common/              exception filter, address pipe and validator, mongo errors
 │   │       ├── modules/
-│   │       │   ├── people/          controller · service · repository · schema · dto
-│   │       │   ├── sites/           controller · service · repository · schemas · dto
+│   │       │   ├── people/          controller · service · repository · schema · mapper
+│   │       │   ├── sites/           controller · service · repository · schemas · dto · mapper
 │   │       │   │   └── html/        sanitizer · text extractor
-│   │       │   ├── visits/          controller · service · repository · schema · dto
-│   │       │   └── search/          controller · service · dto
+│   │       │   ├── visits/          controller · service · repository · schema · dto · cursor
+│   │       │   └── search/          controller · service · dto · snippet
 │   │       └── seed/                seed command + fixed data (sites as .html files)
 │   └── web/                         Next.js (App Router)
 │       └── src/
-│           ├── app/                 layout, page (the browser shell)
-│           ├── components/          toolbar, address bar, page frame, panels
+│           ├── app/                 layout, page, error page
+│           ├── components/          API status indicator
 │           ├── features/
-│           │   ├── navigation/      session stack, useNavigation, restore store
+│           │   ├── browser/         the shell, address bar, page view, page state
+│           │   ├── navigation/      session stack, useNavigation, restore store, buttons
 │           │   ├── frame/           srcdoc builder, bridge script, message guard
 │           │   ├── search/  history/  publish/  people/
 │           └── lib/api/             typed API client
 ├── packages/
 │   └── shared/                      types, address normalise/validate
 ├── docs/
-├── .env.example
 └── package.json                     npm workspaces + root scripts
+
+Each app has its own `.env.example` (`apps/api`, `apps/web`).
 ```
 
 ## 3. Backend design
@@ -134,7 +138,7 @@ MongoDB `$text` over the `sites` text index, sorted by `textScore`. The snippet 
 
 ### 4.1 Rendering
 
-The shell (toolbar, panels) is a client component; the person list is fetched on the server for the first paint. Site HTML is **never** inserted into the app's own DOM: it only ever goes into a sandboxed iframe (§5).
+The browser is rendered on the client only (`ClientBrowser`, `ssr: false`). Its state lives in the tab: the back/forward stack and the restore store in `sessionStorage`, the chosen person in `localStorage`. The server can see none of it, so anything it rendered would disagree with the first client render. Site HTML is **never** inserted into the app's own DOM: it only ever goes into a sandboxed iframe (§5).
 
 ### 4.2 Session entries and the URL
 
@@ -200,7 +204,7 @@ Not stored, but derived:
 
 Two independent layers. Either alone still contains the page.
 
-### Layer 1: sanitise on publish (`apps/api/.../sites/html/sanitizer.ts`)
+### Layer 1: sanitise on publish (`apps/api/.../sites/html/html-sanitizer.ts`)
 
 An allow-list sanitiser runs before anything is stored:
 
@@ -250,5 +254,5 @@ No JavaScript, no forms, no external images, fonts or stylesheets, no embeds, no
 | Security headers | `helmet` on the API; CORS limited to the web origin. |
 | Errors | One global filter, one error shape; the web client maps errors to friendly messages (NFR-5.3). |
 | Address rules | One module in `packages/shared`, used by the address bar, link handling, the API and the seed. |
-| Testing | Unit tests for address rules, sanitiser, session stack and publish service. |
+| Testing | Unit tests (Jest) for address rules, sanitiser, text extraction, search snippets, history cursor, the sites, visits and search services, session stack, restore store, frame document and messages, and the publish form. |
 | Code style | ESLint + Prettier shared at the root (NFR-4.4). |
