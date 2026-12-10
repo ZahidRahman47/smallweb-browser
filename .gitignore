@@ -2,11 +2,6 @@
 # Assessment brief (kept locally, never published)
 project.md
 
-# AI assistant config
-.claude/
-CLAUDE.md
-AGENTS.md
-
 # ── Dependencies ───────────────────────────────────────────
 node_modules/
 
